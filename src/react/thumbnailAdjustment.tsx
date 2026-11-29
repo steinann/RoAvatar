@@ -252,6 +252,7 @@ function EmoteAdjustment({thumbnailCustomization, setThumbnailCustomization, sel
             showNames={false}
             style={{opacity: selectedCameraType === "Legacy" && selectedType === "Head" ? 0.25 : 1}}
         />
+        <div className="adjust-line" style={{margin: 0, marginTop: "2px"}}></div>
         <AdjustmentBottom thumbnailCustomization={thumbnailCustomization} selectedType={selectedType} setSelectedType={setSelectedType}/>
     </>
 }
@@ -266,6 +267,7 @@ function CameraAdjustment({thumbnailCustomization, setThumbnailCustomization, se
         <CustomizationSlider name="Rotation" min={-60} max={60} normal={0} property="yRotDeg" thumbnailCustomization={thumbnailCustomization} setThumbnailCustomization={setThumbnailCustomization} selectedType={selectedType} selectedCameraType={selectedCameraType}/>
         <CustomizationSlider name="Distance" min={0.5} max={2.5} normal={1} property="distanceScale" thumbnailCustomization={thumbnailCustomization} setThumbnailCustomization={setThumbnailCustomization} selectedType={selectedType} selectedCameraType={selectedCameraType}/>
         <CustomizationSlider name="FOV" min={15} max={45} normal={28.751935958862305} property="fieldOfViewDeg" thumbnailCustomization={thumbnailCustomization} setThumbnailCustomization={setThumbnailCustomization} selectedType={selectedType} selectedCameraType={selectedCameraType}/>
+        <div className="adjust-line" style={{margin: 0}}></div>
         <AdjustmentBottom thumbnailCustomization={thumbnailCustomization} selectedType={selectedType} setSelectedType={setSelectedType}/>
     </>
 }
@@ -583,6 +585,15 @@ export default function ThumbnailAdjustment({isOpen, resetCount}: {isOpen: boole
             {thumbnailCustomization ? 
                 <>
                     <div className="choice-button-container">
+                        <Tooltip id="camera-type"/>
+                        <SelectInput 
+                            data-tooltip-place='top' data-tooltip-id="camera-type" data-tooltip-content="Camera type to use"
+                            value={selectedCameraType} setValue={setSelectedCameraType as (a: string) => void} alternatives={["Custom", "Legacy"]}
+                            style={{ 
+                                margin: 0,
+                                marginRight: "auto",
+                            }}
+                        />
                         <RadialButton
                             className={`roboto-600 choice-button${selectedScreen === "emote" ? " selected":""}`}
                             onClick={()=>{setSelectedScreen("emote")}}
@@ -593,16 +604,8 @@ export default function ThumbnailAdjustment({isOpen, resetCount}: {isOpen: boole
                             onClick={()=>{setSelectedScreen("camera")}}
                             style={{opacity: selectedCameraType === "Legacy" ? 0.25 : 1}}
                         >Camera</RadialButton>
-                        <Tooltip id="camera-type"/>
-                        <SelectInput 
-                            data-tooltip-place='top' data-tooltip-id="camera-type" data-tooltip-content="Camera type to use"
-                            value={selectedCameraType} setValue={setSelectedCameraType as (a: string) => void} alternatives={["Custom", "Legacy"]}
-                            style={{ 
-                                margin: 0,
-                                marginLeft: "auto",
-                            }}
-                        />
                     </div>
+                    <div className="adjust-line" style={{margin: 0}}></div>
                     {selectedScreen === "emote" ? 
                         <EmoteAdjustment thumbnailCustomization={thumbnailCustomization} setThumbnailCustomization={setThumbnailCustomization} selectedType={selectedType} setSelectedType={setSelectedType}/> :
                         <CameraAdjustment thumbnailCustomization={thumbnailCustomization} setThumbnailCustomization={setThumbnailCustomization} selectedType={selectedType} setSelectedType={setSelectedType} selectedCameraType={selectedCameraType}/>
