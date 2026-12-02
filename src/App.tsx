@@ -77,11 +77,13 @@ function App() {
   const [alertIsSuccess, setAlertIsSuccess] = useState<boolean>(false)
 
   const [addAssetOpen, setAddAssetOpen] = useState<boolean>(false)
+  const [failedToLoadOpen, setFailedToLoadOpen] = useState<boolean>(false)
 
   const [showDefaultEditorTip, setShowDefaultEditorTip] = useState<boolean>(false)
 
   const addAssetDialogRef = useRef<HTMLDialogElement>(null)
   const addAssetInputRef = useRef<HTMLInputElement>(null)
+  const failedToLoadDialogRef = useRef<HTMLDialogElement>(null)
 
   function alert(text: string, duration: number, isWarning: boolean, isSuccess?: boolean) {
     console.warn("Alert: ", text)
@@ -285,7 +287,8 @@ function App() {
 
     API.Users.GetUserInfo().then((userInfo) => {
       if (!userInfo) {
-        alert("You are not logged in", 3000, false, false)
+        alert("RoAvatar failed to load", 6000, false, false)
+        setFailedToLoadOpen(true)
       }
     })
 
@@ -475,6 +478,30 @@ function App() {
               <div id="alert" className={`errorAlert${alertEnabled ? " alertOn":""}${alertIsWarning ? " warningAlert" : ""}${alertIsSuccess ? " successAlert" : ""}`} onMouseEnter={stopAlert}>
                 {alertText}
               </div>
+
+              <dialog style={failedToLoadOpen ? {opacity: 1} : {display: "none", opacity: 0}} ref={failedToLoadDialogRef} onCancel={() => {setFailedToLoadOpen(false)}}>
+                <span className="dialog-title roboto-700">RoAvatar may have failed to load...</span>
+                <div className="dialog-line"></div>
+                <span className="dialog-text dialog-text-margin roboto-400">
+                  Try logging into Roblox if you haven't already.
+                  <br></br>
+                  If you are on Firefox make sure the extension has the permissions it needs in Firefox extension settings.
+                  <br></br>
+                  <br></br>
+                  If this happens *every* time you load in RoAvatar even while logged in
+                  <br></br>
+                  please file a bug report on GitHub: <a style={{color: "var(--font-color)"}} target="_blank" href="https://github.com/steinann/RoAvatar/issues">github.com/steinann/RoAvatar/issues</a> or the Discord: <a style={{color: "var(--font-color)"}} target="_blank" href="https://discord.gg/rpGUBdHUWV">discord.gg/rpGUBdHUWV</a>.
+                  <br></br>
+                  <br></br>
+                  In the meanwhile you can try opening the editor in <a style={{color: "var(--font-color)"}} target="_blank" href={(chrome || browser).runtime.getURL(`/index.html` + window.location.search)}>standalone mode</a> or the unfinished <a style={{color: "var(--font-color)"}} target="_blank" href="https://www.roblox.com/roavatar-embed-beta">embed mode</a>.
+                </span>
+                <div className="dialog-line"></div>
+                <div className="dialog-actions">
+                  <RadialButton className="dialog-cancel roboto-600" onClick={() => {
+                    setFailedToLoadOpen(false)
+                  }}>Close</RadialButton>
+                </div>
+              </dialog>
 
               <dialog style={addAssetOpen ? {opacity: 1} : {display: "none", opacity: 0}} ref={addAssetDialogRef} onCancel={() => {setAddAssetOpen(false)}}>
                 <span className="dialog-title roboto-700">Add Item</span>
