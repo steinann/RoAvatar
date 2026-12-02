@@ -1,23 +1,25 @@
-import { useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 import { AccessoryAdjustment, type AdjustType } from "./accessoryAdjustment";
 import OrderAdjustment from "./orderAdjustment";
 import Icon from "./generic/icon";
 import ThumbnailAdjustment from "./thumbnailAdjustment";
-import { cleanString } from "roavatar-renderer";
+import { API, cleanString } from "roavatar-renderer";
 import { Tooltip } from "react-tooltip";
 import { getCameraData, setCameraData } from "./generic/cameraData";
 import GPose from "./gpose";
+import { OutfitFuncContext } from "./context/outfit-context";
+import { AlertContext } from "./context/alert-context";
 
 type ButtonType = "adjust" | "order" | "thumbnail" | "gpose"
 
-function MenuIcon({title, open, buttonOpen, type, icon, toggleButton}: {title: string, open: boolean, buttonOpen: boolean, type: ButtonType, icon: string, toggleButton: (a: ButtonType) => void}): React.JSX.Element {
+function MenuIcon({title, open, buttonOpen, type, icon, toggleButton, onClick}: {title: string, open: boolean, buttonOpen: boolean, type: ButtonType, icon: string, toggleButton: (a: ButtonType) => void, onClick?: (e: React.MouseEvent) => void}): React.JSX.Element {
     return <>
         <button
             /*title={title}*/
             data-tooltip-id={"adjust-" + cleanString(title)}
             data-tooltip-content={title}
             className={`menu-icon menu-adjust${open ? " menu-icon-active" : ""}${buttonOpen && !open ? " menu-icon-inactive":""}`}
-            onClick={() => {toggleButton(type)}}>
+            onClick={onClick || (() => {toggleButton(type)})}>
             <Icon>{icon}</Icon>
         </button>
         <Tooltip id={"adjust-" + cleanString(title)}/>
@@ -25,6 +27,9 @@ function MenuIcon({title, open, buttonOpen, type, icon, toggleButton}: {title: s
 }
 
 export function AvatarAdjustment(): React.JSX.Element {
+    const outfitFunc = useContext(OutfitFuncContext)
+    const alert = useContext(AlertContext)
+
     const [open, setOpen] = useState(false)
     const [buttonOpen, setButtonOpen] = useState(false)
     const [currentButton, setCurrentButton] = useState<ButtonType>("adjust")
@@ -92,9 +97,20 @@ export function AvatarAdjustment(): React.JSX.Element {
                 <Tooltip id="adjust-menu"/>
                 <ul className={`small-menu-icons${open ? "" : " icons-collapsed"}`}>
                     <MenuIcon title="Accessory Adjustment" type="adjust" icon="eyeglasses_2" open={adjustOpen} buttonOpen={buttonOpen} toggleButton={toggleButton}/>
-                    <MenuIcon title="Layered Clothing Order" type="order" icon="apparel" open={orderOpen} buttonOpen={buttonOpen} toggleButton={toggleButton}/>
+                    <MenuIcon title="Layered Item Order" type="order" icon="apparel" open={orderOpen} buttonOpen={buttonOpen} toggleButton={toggleButton}/>
                     <MenuIcon title="Profile Picture" type="thumbnail" icon="account_circle" open={thumbnailOpen} buttonOpen={buttonOpen} toggleButton={toggleButton}/>
                     <MenuIcon title="Screenshot Mode" type="gpose" icon="photo_camera_front" open={gposeOpen} buttonOpen={buttonOpen} toggleButton={toggleButton}/>
+                    
+                    { Math.random() > 10 ? <MenuIcon title="Reset Avatar" type="adjust" icon="refresh" open={false} buttonOpen={buttonOpen} toggleButton={toggleButton} onClick={() => {
+                        API.Avatar.GetAvatarModel().then((outfitModel) => {
+                            if (outfitModel instanceof Response) {
+                                if (alert) alert("Failed to get current avatar", 3000, false)
+                                return
+                            }
+
+                            outfitFunc.setOutfitModel(outfitModel)
+                        })
+                    }}/> : null}
                 </ul>
             </ul>
             {/*Accessory adjustment buttons*/}
