@@ -12,13 +12,15 @@ import { getItemURL } from "./categoryShared";
 let itemScene: undefined | RBXRendererScene = undefined
 let itemOutfitRenderer: undefined | OutfitRenderer = undefined
 
-export default function ItemCard({ auth, itemInfo, isWorn = false, forceIsWorn = false, onClick, className, buttonClassName, includeName = true, forceImage = undefined, imageAffectedByTheme = false, showOrderArrows = false, onArrowClick, canEditOutfit = false, refresh, showViewButton = false, isSpecialOutfit = false, interactive = true, showIfUnowned = false, deleteCallback, updateCallback, renameCallback}: 
+export default function ItemCard({ auth, itemInfo, isWorn = false, forceIsWorn = false, onClick, onDragOver, onDrop, className, buttonClassName, includeName = true, forceImage = undefined, imageAffectedByTheme = false, showOrderArrows = false, onArrowClick, canEditOutfit = false, refresh, showViewButton = false, isSpecialOutfit = false, interactive = true, showIfUnowned = false, deleteCallback, updateCallback, renameCallback}: 
     {
         auth?: Authentication,
         itemInfo?: ItemInfo,
         isWorn?: boolean,
         forceIsWorn?: boolean, //prevents itemcard from changing isWorn
         onClick?: (itemInfo: ItemInfo, auth?: Authentication) => void,
+        onDragOver?: (e: React.DragEvent<HTMLButtonElement>) => void,
+        onDrop?: (e: React.DragEvent<HTMLButtonElement>) => void,
         className?: string,
         buttonClassName?: string,
         includeName?: boolean,
@@ -358,7 +360,15 @@ export default function ItemCard({ auth, itemInfo, isWorn = false, forceIsWorn =
                 browserOpenURL(url)
             }
         }}>
-            <RadialButton effectDisabled={editOpen || !interactive} style={interactive ? {} : {cursor: "unset"}} className={actualButtonClassName} onMouseEnter={() => {setMouseOver(true)}} onMouseLeave={() => {setMouseOver(false)}} onClick={(e) => {
+            <RadialButton
+            effectDisabled={editOpen || !interactive}
+            style={interactive ? {} : {cursor: "unset"}}
+            className={actualButtonClassName}
+            onMouseEnter={() => {setMouseOver(true)}}
+            onMouseLeave={() => {setMouseOver(false)}}
+            onDragOver={onDragOver}
+            onDrop={onDrop}
+            onClick={(e) => {
                     //on item clicked
                     e.preventDefault();
                     if ((e.target as HTMLButtonElement).classList.contains("item-view")) return;

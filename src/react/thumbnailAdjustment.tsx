@@ -1,5 +1,5 @@
 import { useCallback, useContext, useEffect, useRef, useState } from "react"
-import { API, AvatarType, mapNum, RBXRenderer, specialClamp, type ThumbnailCustomizations_Result } from "roavatar-renderer"
+import { API, AvatarType, ItemInfo, mapNum, RBXRenderer, specialClamp, type ThumbnailCustomizations_Result } from "roavatar-renderer"
 import { AnimLock, OutfitContext, OutfitFuncContext } from "./context/outfit-context"
 import SliderInput from "./generic/sliderInput"
 import { getCameraData, setCameraData, type CameraDataType } from "./generic/cameraData"
@@ -10,6 +10,7 @@ import { AuthContext } from "./context/auth-context"
 import { AlertContext } from "./context/alert-context"
 import SelectInput from "./generic/selectInput"
 import { Tooltip } from "react-tooltip"
+import ItemCard from "./itemCard"
 
 const ThumbnailCustomizationType = {
     "AvatarHeadshot": 1,
@@ -228,8 +229,34 @@ function AdjustmentBottom({thumbnailCustomization, selectedType, setSelectedType
 
 function EmoteAdjustment({thumbnailCustomization, setThumbnailCustomization, selectedType, setSelectedType}: {thumbnailCustomization: ThumbnailCustomization, setThumbnailCustomization: (a: ThumbnailCustomization) => void, selectedType: SelectedType, setSelectedType: (a: SelectedType) => void}): React.JSX.Element {
     const outfitFunc = useContext(OutfitFuncContext)
+    const auth = useContext(AuthContext)
+
+    const [emoteDialogOpen, setEmoteDialogOpen] = useState(false)
+    const emoteDialogRef = useRef<HTMLDialogElement>(null)
+    const emoteInputRef = useRef<HTMLInputElement>(null)
 
     const selectedCameraType: SelectedCameraType = thumbnailCustomization.distanceScale < 0 ? "Legacy" : "Custom"
+
+    const previewEmote = (value: string) => {
+        const idValue = value || ""
+        const ids = idValue.match(/^\d+|\d+\b|\d+(?=\w)/g)
+        let id = null
+        if (ids) {
+            id = Number(ids[0])
+        }
+
+        if (id && !isNaN(id) && id > 0 && auth) {
+            if (emoteInputRef.current) emoteInputRef.current.value = ""
+
+            const newThumbnailCustomization = thumbnailCustomization.clone()
+            if (newThumbnailCustomization.emoteAssetId !== id) {
+                newThumbnailCustomization.emoteAssetId = Number(id)
+            } else {
+                newThumbnailCustomization.emoteAssetId = 0
+            }
+            setThumbnailCustomization(newThumbnailCustomization)
+        }
+    }
 
     return <>
         <ItemCategory
@@ -251,7 +278,49 @@ function EmoteAdjustment({thumbnailCustomization, setThumbnailCustomization, sel
             }}
             showNames={false}
             style={{opacity: selectedCameraType === "Legacy" && selectedType === "Head" ? 0.25 : 1}}
-        />
+        >
+            <dialog style={emoteDialogOpen ? {opacity: 1} : {display: "none", opacity: 0}} ref={emoteDialogRef} onCancel={() => {setEmoteDialogOpen(false)}}>
+                <span className="dialog-title roboto-700">Emote from URL or ID</span>
+                <div className="dialog-line"></div>
+                <span className="dialog-text dialog-text-margin roboto-400">Paste in the URL or ID for an emote to preview</span>
+                <input ref={emoteInputRef} className="dialog-text-input roboto-400" placeholder="Item URL"></input>
+                <div className="dialog-line"></div>
+                <div className="dialog-actions">
+                    <RadialButton className="dialog-cancel roboto-600" onClick={() => {
+                        setEmoteDialogOpen(false)
+                    }}>Cancel</RadialButton>
+                    <RadialButton className="dialog-confirm roboto-600" onClick={() => {
+                        setEmoteDialogOpen(false)
+                        previewEmote(emoteInputRef.current?.value || "")
+                    }}>Preview</RadialButton>
+                </div>
+                </dialog>
+            <ItemCard
+            auth={auth}
+            forceImage="../assets/newnewoutfit.png"
+            imageAffectedByTheme={true}
+            includeName={false}
+            itemInfo={new ItemInfo("None", "", -1, "")}
+            buttonClassName="item-template-button"
+            onDragOver={(e) => {
+                e.preventDefault()
+            }}
+            onDrop={(e) => {
+                const rawUriList = e.dataTransfer.getData("text/uri-list")
+                const plainText = e.dataTransfer.getData("text/plain")
+
+                const uriListEntry = rawUriList.split("\n").map((line) => {return line.trim()}).find((line) => {return !line.startsWith("#")})
+
+                const url = uriListEntry || plainText.trim()
+
+                if (url) {
+                    previewEmote(url)
+                }
+            }} 
+            onClick={() => {
+                setEmoteDialogOpen(true)
+            }}/>
+        </ItemCategory>
         <div className="adjust-line" style={{margin: 0, marginTop: "2px"}}></div>
         <AdjustmentBottom thumbnailCustomization={thumbnailCustomization} selectedType={selectedType} setSelectedType={setSelectedType}/>
     </>
