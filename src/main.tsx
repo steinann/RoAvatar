@@ -6,7 +6,7 @@ import { API, Authentication, exposeAPI, exposeFLAGS, exposeManagedTextures, exp
 import { CONFIG } from './react/generic/config.ts'
 import ReviewReminder from './react/reviewReminder.tsx'
 import { initWebsite } from './website/init.ts'
-import { getSetting } from './react/generic/settings.ts'
+import { getSetting, OnSettingChange } from './react/generic/settings.ts'
 import { fetchFunc } from './website/shared.ts'
 
 //firefox compatibility
@@ -134,6 +134,21 @@ if (window.location.protocol.includes("extension") || window.location.pathname.e
     FLAGS.USE_POST_PROCESSING = postprocessingEnabled
     FLAGS.POST_PROCESSING_IS_DOUBLE_SIZE = postprocessingEnabled
 
+    getSetting("s-rbfquality", false).then((result) => {
+      FLAGS.RBF_PATCH_ENABLED = !result
+    })
+
+    OnSettingChange.Connect((name, value) => {
+      if (name === "s-rbfquality") {
+        FLAGS.RBF_PATCH_ENABLED = !value
+
+        for (const renderDesc of RBXRenderer.firstScene.renderDescs.values()) {
+          if ("meshDesc" in renderDesc && typeof renderDesc.meshDesc === "object" && renderDesc.meshDesc !== null && "layerDesc" in renderDesc.meshDesc) {
+            renderDesc.meshDesc.layerDesc = undefined
+          }
+        }
+      }
+    })
     //FLAGS.API_REQUEST_RETRY = false
     //FLAGS.LOAD_TEST_PLACE = "rbxassetid://118593852151835"
     //FLAGS.SEARCH_FOR_STRING = "profilebackground"
