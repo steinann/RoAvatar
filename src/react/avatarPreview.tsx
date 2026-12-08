@@ -121,6 +121,8 @@ function updatePreview(currentAnim: string, outfitModel: OutfitModel, auth: Auth
     if (CONFIG.USE_OUTFIT_RENDERER) {
         if (!outfitRenderer) {
             outfitRenderer = new OutfitRenderer(auth, outfitModel)
+            outfitRenderer.doCameraUpdate = false
+            outfitRenderer.doCameraUpdateOnLoad = false
         }
 
         outfitRenderer.onSuccess.Connect(() => {
@@ -145,6 +147,7 @@ function updatePreview(currentAnim: string, outfitModel: OutfitModel, auth: Auth
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         (window as any).backgroundRenderer = outfitRenderer.backgroundRenderer;
         outfitRenderer.backgroundRenderer.affectSceneLighting = false
+        backgroundRenderer = outfitRenderer.backgroundRenderer
         getSetting("s-postprocessing", false).then((enabled) => {
             if (outfitRenderer) outfitRenderer.backgroundRenderer.affectSceneLighting = enabled as boolean
         })

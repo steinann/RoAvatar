@@ -108,7 +108,7 @@ function createOutfitList(sponsoredCatalogItems: Element, avatarList: AvatarList
                     }
 
                     const renderInterval = setInterval(() => {
-                        if (window.scrollY > 100) {
+                        if (window.scrollY > 1) {
                             renderThumbnail()
                             clearInterval(renderInterval)
                         }
