@@ -1326,11 +1326,14 @@ dialog::backdrop {
 }
 
 .adjustment-bar-right > input {
-    width: 2em;
+    padding: 1px 0.2em;
+    width: 2.95em;
     text-align: right;
-    background: transparent;
+    background: rgba(0, 0, 0, 0.25);
+    border-radius: 4px;
     color: var(--font-color);
     border: none;
+    padding-right: 0.2em;
 }
 
 .adjustment-bar-right > span {

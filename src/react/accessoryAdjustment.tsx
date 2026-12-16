@@ -56,18 +56,19 @@ function AdjustInput({asset, axis, type, allAxis = false}: {asset: Asset, axis: 
     //invert axis for x and z at position
     const lv = axis === "y" || type !== "position" ? 0 : 1
     const uv = axis === "y" || type !== "position" ? 1 : 0
+    const sign = type === "position" && axis !== "y" ? -1 : 1
 
-    let calculatedValueToShow = Math.round(mapNum(rawValue, lowerBound, upperBound, lv, uv) * 100)
-    if (type === "scale") calculatedValueToShow = Math.round(mapNum(calculatedValueToShow, 0, 100, lowerBound*100, upperBound*100))
+    let calculatedValueToShow = Math.round(rawValue * 100) / 100
+    if (type === "scale") calculatedValueToShow = Math.round(calculatedValueToShow * 100)
 
-    const valueToShow = proposedValue !== undefined ? proposedValue : calculatedValueToShow
+    const valueToShow = proposedValue !== undefined ? proposedValue : calculatedValueToShow * sign
 
     const updateValue = useCallback((value: number, mouseUp: boolean) => {
-        if (type !== "scale") {
+        /*if (type !== "scale") {
             value = Math.round(value*100)/100
         } else {
-            value = mapNum(Math.round(mapNum(value, 0, 1, lowerBound*100, upperBound*100)), lowerBound*100, upperBound*100, 0, 1)
-        }
+            //value = mapNum(Math.round(mapNum(value, 0, 1, lowerBound*100, upperBound*100)), lowerBound*100, upperBound*100, 0, 1)
+        }*/
         const newOutfit = outfit.clone()
         let newAsset = undefined
         for (const outfitAsset of newOutfit.assets) {
@@ -88,7 +89,7 @@ function AdjustInput({asset, axis, type, allAxis = false}: {asset: Asset, axis: 
                 newAsset.meta[type] = {"X": 0, "Y": 0, "Z": 0}
             }
         }
-        newAsset.meta[type][axis.toUpperCase() as "X" | "Y" | "Z"] = mapNum(value, lv, uv, lowerBound, upperBound)
+        newAsset.meta[type][axis.toUpperCase() as "X" | "Y" | "Z"] = Math.round(mapNum(value, lv, uv, lowerBound, upperBound) * 100) / 100
 
         if (allAxis) {
             newAsset.meta[type]["Y"] = newAsset.meta[type]["X"]
@@ -113,18 +114,32 @@ function AdjustInput({asset, axis, type, allAxis = false}: {asset: Asset, axis: 
                     const input = inputRef.current
                     if (input) {
                         //get value as only numbers
-                        let strNum = e.target.value.match(/\d+/g)?.toString()
-                        if (!strNum) strNum = ""
+                        let strNum = e.target.value.match(/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/)?.toString()
+                        if (e.target.value === "") strNum = ""
                         
-                        if (strNum.length <= 3) {
+                        console.log("---")
+                        console.log(strNum)
+
+                        if (strNum && strNum.length <= 100) {
+                            if (strNum === "") {
+                                setProposedValue("")
+                                return
+                            }
+
                             const proposedValue = strNum
 
-                            let proposedValueNum = proposedValue.length > 0 ? Number(proposedValue) : 0
-                            if (type === "scale") proposedValueNum = Math.round(mapNum(proposedValueNum, lowerBound*100, upperBound*100, 0, 100))
+                            const proposedValueNum = proposedValue.length > 0 ? Number(proposedValue) : 0
+                            let sliderProposedValueNum = proposedValueNum * sign
+                            if (type === "scale") sliderProposedValueNum = Math.round(sliderProposedValueNum) / 100
 
-                            if (proposedValueNum >= 0 && proposedValueNum <= 100) { //if valid
+                            console.log(proposedValueNum)
+
+                            sliderProposedValueNum = mapNum(sliderProposedValueNum, lowerBound, upperBound, lv, uv)
+                            console.log(sliderProposedValueNum)
+
+                            if ((String(proposedValueNum) === proposedValue || String(proposedValueNum) + "0" === proposedValue) && 0 <= sliderProposedValueNum && sliderProposedValueNum <= 1) { //if valid
                                 //update outfit
-                                updateValue(proposedValueNum / 100, true)
+                                updateValue(sliderProposedValueNum, true)
 
                                 setProposedValue(undefined)
                             } else { //not valid
@@ -135,7 +150,7 @@ function AdjustInput({asset, axis, type, allAxis = false}: {asset: Asset, axis: 
                     }
                 }}
             />
-            <span className="roboto-600">%</span>
+            {type === "scale" ? <span className="roboto-600">%</span> : null}
         </div>
     </div>
 }
