@@ -139,7 +139,7 @@ function updatePreview(currentAnim: string, outfitModel: OutfitModel, auth: Auth
                     setError("Failed to change rig")
                     break
                 case "humanoidDescription":
-                    setError("Failed to apply HumanoidDescription (caused by deleted items, bad internet, not logged in)")
+                    setError("Failed to apply HumanoidDescription (caused by deleted items, bad internet, VPN, etc.)")
                     break
             }
         });
