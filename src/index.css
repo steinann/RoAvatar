@@ -246,6 +246,12 @@ body {
     border-radius: 1em;
     overflow-x: auto;
     overflow-y: hidden;
+    scrollbar-gutter: stable;
+}
+
+.bar-category::-webkit-scrollbar {
+  height: 8px;
+  -webkit-appearance: none;
 }
 
 .bar-divider {
@@ -678,6 +684,12 @@ body {
     overflow-x: auto;
     gap: 3px;
     overflow-y: hidden;
+    scrollbar-gutter: stable;
+}
+
+.worn-items::-webkit-scrollbar {
+  height: 8px;
+  -webkit-appearance: none;
 }
 
 .worn-item-counters {
