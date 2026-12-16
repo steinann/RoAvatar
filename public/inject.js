@@ -15,7 +15,7 @@ if (!window.location.pathname.includes("roavatar-embed-beta")) {
             
             setTimeout(() => {
                 const theme = document.body.classList.contains("dark-theme") ? "dark" : "light"
-                const bodyColor = btoa(window.getComputedStyle(document.body).backgroundColor)
+                const bodyColor = btoa(window.getComputedStyle(document.body).backgroundColor || (theme === "dark" ? "#12125" : "#fffff"))
 
                 let iframe = document.createElement("iframe")
                 iframe.src = chrome.runtime.getURL(`/index.html?theme=${theme}&body=${bodyColor}` + window.location.search.replace("?","&"))
@@ -45,7 +45,7 @@ if (!window.location.pathname.includes("roavatar-embed-beta")) {
                 contentElement.style.marginTop = "0"
                 document.getElementsByTagName("body")[0].style.overflow = "hidden"
                 document.getElementsByTagName("title")[0].innerText = "RoAvatar - Roblox"
-            }, 250)
+            }, 1000)
         }
     })
 
