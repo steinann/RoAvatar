@@ -60,14 +60,31 @@ function CustomizationSlider({name, min, max, normal, property, thumbnailCustomi
     selectedType: SelectedType,
     selectedCameraType: SelectedCameraType,
 }): React.JSX.Element {
-    function setValue(val: number) {
+    const setValue = useCallback((val: number) => {
         const newCustom = thumbnailCustomization.clone()
-        newCustom[property] = val
+        newCustom[property] = Math.round(val * 100) / 100
 
         setThumbnailCustomization(newCustom)
-    }
+    }, [property, setThumbnailCustomization, thumbnailCustomization])
+
+    const [proposedValue, setProposedValue] = useState<string | undefined>(undefined)
+
+    const inputRef = useRef<HTMLInputElement>(null)
 
     const isInactive = (selectedType === "Fullbody" && property === "distanceScale") || selectedCameraType === "Legacy"
+
+    const value = thumbnailCustomization[property]
+    let valueToShowNum = Math.round(value * 100) / 100
+    if (property === "distanceScale") valueToShowNum = Math.abs(valueToShowNum)
+
+    const valueToShow = proposedValue !== undefined ? proposedValue : valueToShowNum
+
+    const updateValue = useCallback((val: number) => {
+        if (isInactive) return
+
+        val = mapNum(val, 0, 1, min, max)
+        setValue(val)
+    }, [isInactive, max, min, setValue])
 
     return <div className="thumbnail-customization-slider" style={{opacity: isInactive ? 0.3 : 1}}>
         <div className="thumbnail-customization-top">
@@ -76,14 +93,49 @@ function CustomizationSlider({name, min, max, normal, property, thumbnailCustomi
                 <Icon>delete</Icon>
             </button>
         </div>
-        <SliderInput value={
-            selectedType === "Fullbody" && property === "distanceScale" ?
-            mapNum(1, min, max, 0, 1) :
-            mapNum((selectedCameraType === "Legacy" && property === "distanceScale" ? -1 : 1) * thumbnailCustomization[property], min, max, 0, 1)
-        } setValue={isInactive ? () => {} : (val) => {
-            val = mapNum(val, 0, 1, min, max)
-            setValue(val)
-        }}/>
+        <div className="thumbnail-customization-bottom">
+            <SliderInput value={
+                selectedType === "Fullbody" && property === "distanceScale" ?
+                mapNum(1, min, max, 0, 1) :
+                mapNum((selectedCameraType === "Legacy" && property === "distanceScale" ? -1 : 1) * thumbnailCustomization[property], min, max, 0, 1)
+            } setValue={updateValue}/>
+            <input ref={inputRef} className="thumbnail-customization-value roboto-600"
+                value={valueToShow}
+                onChange={(e) => {
+                    const input = inputRef.current
+                    if (input) {
+                        //get value as only numbers
+                        let strNum = e.target.value.match(/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/)?.toString()
+                        if (e.target.value === "") strNum = ""
+                        if (e.target.value === "-") strNum = "-"
+
+                        if (strNum !== undefined && strNum.length <= 100) {
+                            if (strNum === "" || strNum === "-") {
+                                setProposedValue(strNum)
+                                return
+                            }
+
+                            const proposedValue = strNum
+
+                            const proposedValueNum = proposedValue.length > 0 ? Number(proposedValue) : 0
+                            let sliderProposedValueNum = proposedValueNum 
+
+                            sliderProposedValueNum = mapNum(sliderProposedValueNum, min, max, 0, 1)
+
+                            if ((String(proposedValueNum) === proposedValue || String(proposedValueNum) + "0" === proposedValue) && 0 <= sliderProposedValueNum && sliderProposedValueNum <= 1) { //if valid
+                                //update outfit
+                                updateValue(sliderProposedValueNum)
+
+                                setProposedValue(undefined)
+                            } else { //not valid
+                                //update proposal
+                                setProposedValue(proposedValue)
+                            }
+                        }
+                    }
+                }}
+            />
+        </div>
     </div>
 }
 

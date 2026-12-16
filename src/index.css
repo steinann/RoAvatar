@@ -2304,6 +2304,29 @@ textarea {
     margin-bottom: 0.5em;
 }
 
+.thumbnail-customization-bottom {
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+    width: 100%;
+    align-items: center;
+    margin-bottom: 0.5em;
+}
+
+.thumbnail-customization-bottom > .slider-input {
+    width: calc(100% - 6em);
+}
+
+.thumbnail-customization-bottom > .thumbnail-customization-value {
+    padding: 1px 0.2em;
+    width: 4em;
+    text-align: right;
+    background: rgba(0, 0, 0, 0.25);
+    border-radius: 4px;
+    color: var(--font-color);
+    border: none;
+}
+
 .thumbnail-customization-slider-name {
     color: var(--font-color);
     font-size: 1.5em;

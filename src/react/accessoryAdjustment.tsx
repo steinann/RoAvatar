@@ -116,10 +116,11 @@ function AdjustInput({asset, axis, type, allAxis = false}: {asset: Asset, axis: 
                         //get value as only numbers
                         let strNum = e.target.value.match(/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/)?.toString()
                         if (e.target.value === "") strNum = ""
+                        if (e.target.value === "-") strNum = "-"
 
-                        if (strNum && strNum.length <= 100) {
-                            if (strNum === "") {
-                                setProposedValue("")
+                        if (strNum !== undefined && strNum.length <= 100) {
+                            if (strNum === "" || strNum === "-") {
+                                setProposedValue(strNum)
                                 return
                             }
 
