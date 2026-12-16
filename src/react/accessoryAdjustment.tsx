@@ -116,9 +116,6 @@ function AdjustInput({asset, axis, type, allAxis = false}: {asset: Asset, axis: 
                         //get value as only numbers
                         let strNum = e.target.value.match(/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/)?.toString()
                         if (e.target.value === "") strNum = ""
-                        
-                        console.log("---")
-                        console.log(strNum)
 
                         if (strNum && strNum.length <= 100) {
                             if (strNum === "") {
@@ -132,10 +129,7 @@ function AdjustInput({asset, axis, type, allAxis = false}: {asset: Asset, axis: 
                             let sliderProposedValueNum = proposedValueNum * sign
                             if (type === "scale") sliderProposedValueNum = Math.round(sliderProposedValueNum) / 100
 
-                            console.log(proposedValueNum)
-
                             sliderProposedValueNum = mapNum(sliderProposedValueNum, lowerBound, upperBound, lv, uv)
-                            console.log(sliderProposedValueNum)
 
                             if ((String(proposedValueNum) === proposedValue || String(proposedValueNum) + "0" === proposedValue) && 0 <= sliderProposedValueNum && sliderProposedValueNum <= 1) { //if valid
                                 //update outfit
