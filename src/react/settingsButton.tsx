@@ -284,9 +284,22 @@ export default function SettingsButton(): React.JSX.Element {
 
                         const userId = userInfo.id
 
+                        const canDelete = await ROAVATAR_API.deletion.available(userId)
+                        if (canDelete instanceof Response) {
+                            if (alert) alert("Failed to delete, try again later (2)", 10000, false)
+                            setIsDeleting(false)
+                            return
+                        } else {
+                            if (!canDelete.status) {
+                                if (alert) alert("There is no data to delete, nothing changed", 100000, false, true)
+                                setIsDeleting(false)
+                                return
+                            }
+                        }
+
                         const deletionResult = await ROAVATAR_API.deletion.delete(userId, verificationKey)
                         if (deletionResult instanceof Response) {
-                            if (alert) alert("Failed to delete, try again later (2)", 10000, false)
+                            if (alert) alert("Failed to delete, try again later (3)", 10000, false)
                             setIsDeleting(false)
                             return
                         }
