@@ -12,6 +12,23 @@ export interface AvatarListV1 {
     nextCursor: string | null
 }
 
+export interface VerificationColorV1 {
+    color: string,
+    key: string,
+}
+
+export interface VerificationResultV1 {
+    data: string
+}
+
+export interface DeletionResultV1 {
+    data: string
+}
+
+export interface DeletionAvailableResultV1 {
+    status: boolean
+}
+
 export const ROAVATAR_API = {
     users: {
         getAvatarHistory: async (userId: number, count?: number, cursor?: string) => {
@@ -50,6 +67,38 @@ export const ROAVATAR_API = {
 
             const data = await response.json()
             return data as AvatarListV1
+        }
+    },
+    verification: {
+        getColor: async (userId: number) => {
+            const response = await fetchFunc(`${CONFIG.ROAVATAR_API_URL}/v1/verification/color/get/${userId}`)
+            if (response.status !== 200) return response
+
+            const data = await response.json()
+            return data as VerificationColorV1
+        },
+        verifyColor: async (userId: number, key: string) => {
+            const response = await fetchFunc(`${CONFIG.ROAVATAR_API_URL}/v1/verification/color/verify/${userId}?key=${key}`, {method: "POST"})
+            if (response.status !== 200) return response
+
+            const data = await response.json()
+            return data as VerificationResultV1
+        }
+    },
+    deletion: {
+        delete: async (userId: number, key: string) => {
+            const response = await fetchFunc(`${CONFIG.ROAVATAR_API_URL}/v1/deletion/delete/${userId}?key=${key}`, {method: "POST"})
+            if (response.status !== 200) return response
+
+            const data = await response.json()
+            return data as VerificationResultV1
+        },
+        available: async (userId: number) => {
+            const response = await fetchFunc(`${CONFIG.ROAVATAR_API_URL}/v1/deletion/available/${userId}`)
+            if (response.status !== 200) return response
+
+            const data = await response.json()
+            return data as DeletionAvailableResultV1
         }
     }
 }

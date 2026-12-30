@@ -1,10 +1,13 @@
-import { useEffect, useRef, useState } from "react"
+import { useContext, useEffect, useRef, useState } from "react"
 import ToggleButton from "./generic/toggleButton"
 import RadialButton from "./generic/radialButton";
 import Icon from "./generic/icon";
 import { Tooltip } from "react-tooltip";
 import { setSetting } from "./generic/settings";
-import { API, LocalOutfit, Outfit, download } from "roavatar-renderer";
+import { API, BodyColor3s, LocalOutfit, Outfit, Wait, download } from "roavatar-renderer";
+import { ROAVATAR_API } from "./generic/roavatar-api";
+import { AlertContext } from "./context/alert-context";
+import { AuthContext } from "./context/auth-context";
 
 declare const browser: typeof chrome;
 
@@ -36,10 +39,19 @@ function SettingsToggle({text, storage, defaultValue}: {text: string, storage: s
 }
 
 export default function SettingsButton(): React.JSX.Element {
+    const alert = useContext(AlertContext)
+    const auth = useContext(AuthContext)
+
     const [settingsOpen, setSettingsOpen] = useState(false)
+    const [deletionOpen, setDeletionOpen] = useState(false)
     const [transferStatus, setTransferStatus] = useState("")
+    const [verificationKey, setVerificationKey] = useState<string | undefined>(undefined)
+    const [isVerifying, setIsVerifying] = useState<boolean>(false)
+    const [isDeleting, setIsDeleting] = useState<boolean>(false)
+    const [hasDeleted, setHasDeleted] = useState<boolean>(false)
 
     const settingsDialogRef = useRef<HTMLDialogElement>(null)
+    const deletionDialogRef = useRef<HTMLDialogElement>(null)
     const importInputRef = useRef<HTMLInputElement>(null)
 
     //export local outfits to a json file 
@@ -94,6 +106,15 @@ export default function SettingsButton(): React.JSX.Element {
         }
     }, [settingsOpen])
 
+    //update dialog
+    useEffect(() => {
+        if (deletionOpen) {
+            deletionDialogRef.current?.showModal()
+        } else {
+            deletionDialogRef.current?.close()
+        }
+    }, [deletionOpen])
+
     return <>
         {/*Settings button*/}
         <RadialButton className="left-top-button icon-button" data-tooltip-content="Settings" data-tooltip-id="bottom-settings-button" onClick={() => {setSettingsOpen(true)}}>
@@ -138,6 +159,143 @@ export default function SettingsButton(): React.JSX.Element {
                 }}/>
             </div>
             {transferStatus ? <span className="dialog-text roboto-400">{transferStatus}</span> : null}
+            <div className="setting-row">
+                <span className="setting-name roboto-400">Delete Avatar History</span>
+                <div className="dialog-actions">
+                    <RadialButton className="dialog-confirm roboto-600" style={{backgroundColor: "rbg(255,89,89)"}} 
+                    onClick={() => {
+                        setDeletionOpen(true)
+                    }}
+                    >Delete & Disable (PERMANENT)</RadialButton>
+                </div>
+            </div>
+        </dialog>
+
+        {/**Deletion menu */}
+        <dialog style={deletionOpen ? {opacity: 1} : {display: "none", opacity: 0}} ref={deletionDialogRef} onCancel={() => {setDeletionOpen(false)}}>
+            {/*Title and exit button*/}
+            <div className="dialog-top">
+                <span className="dialog-title roboto-700" style={{margin:0}}>Delete Avatar History</span>
+                <button title="Close" style={{height: "3em"}} className="exit-button icon-button" onClick={() => {setDeletionOpen(false)}}>
+                    <Icon>close</Icon>
+                </button>
+            </div>
+            <div className="dialog-line"></div>
+            {hasDeleted ? <>
+                <span className="dialog-text dialog-text-margin roboto-400" style={{marginTop: "5px"}}>
+                    Deletion request sent! The avatar history will be deleted soon. <br></br>
+                    <br></br>
+                    You can now close this window.
+                </span>
+            </> : 
+            <>{!verificationKey ? <>
+                <span className="dialog-text dialog-text-margin roboto-400" style={{marginTop: "5px"}}>
+                    Before deletion can occur RoAvatar's server needs to verify it's your avatar history you are deleting.<br></br>
+                    When you click "Verify" the extension automatically does a small update to your torso color and then <br></br>
+                    switches back so the server knows you are the one in control of the avatar history you're trying to delete.
+                </span>
+                <div className="dialog-line"></div>
+                <div className="dialog-actions">
+                    <RadialButton className="dialog-confirm roboto-600" onClick={async () => {
+                        if (isVerifying) return
+
+                        setIsVerifying(true)
+                        const userInfo = await API.Users.GetUserInfo()
+                        if (!userInfo || !auth) {
+                            if (alert) alert("Failed to verify, try again later (1)", 10000, false)
+                            setIsVerifying(false)
+                            return
+                        }
+
+                        const userId = userInfo.id
+
+                        const verificationColor = await ROAVATAR_API.verification.getColor(userId)
+                        if (verificationColor instanceof Response) {
+                            if (alert) alert("Failed to verify, try again later (2)", 10000, false)
+                            setIsVerifying(false)
+                            return
+                        }
+
+                        const color = verificationColor.color
+                        const key0 = verificationColor.key
+
+                        const avatar = await API.Avatar.GetAvatarModel()
+                        if (avatar instanceof Response) {
+                            if (alert) alert("Failed to verify, try again later (3)", 10000, false)
+                            setIsVerifying(false)
+                            return
+                        }
+
+                        const originalColors = avatar.outfit.bodyColors.clone()
+
+                        const bodyColorsHex = avatar.outfit.bodyColors.toHexJson()
+                        bodyColorsHex.torsoColor = color
+
+                        avatar.outfit.bodyColors = new BodyColor3s()
+                        avatar.outfit.bodyColors.fromJson(bodyColorsHex)
+
+                        const updateResult = await API.Avatar.WearOutfit(auth, avatar.outfit, false)
+                        if (!updateResult[0]) {
+                            if (alert) alert("Failed to verify, try again later (4)", 10000, false)
+                            setIsVerifying(false)
+                            return
+                        }
+
+                        await Wait(1)
+
+                        const verificationResult = await ROAVATAR_API.verification.verifyColor(userId, key0)
+                        if (verificationResult instanceof Response) {
+                            if (alert) alert("Failed to verify, try again later (5)", 10000, false)
+                            setIsVerifying(false)
+                            return
+                        }
+
+                        setVerificationKey(verificationResult.data)
+
+                        avatar.outfit.bodyColors = originalColors
+
+                        const updateResult2 = await API.Avatar.WearOutfit(auth, avatar.outfit, false)
+                        if (!updateResult2[0]) {
+                            if (alert) alert(`Verification successful, but failed to restore original torso color sorry!`, 10000, true)
+                            setIsVerifying(false)
+                            return
+                        }
+                        setIsVerifying(false)
+                    }}>{!isVerifying ? "Verify" : "Verifying..."}</RadialButton>
+                </div>
+            </> : <>
+                <span className="dialog-text dialog-text-margin roboto-400" style={{marginTop: "5px"}}>
+                    Pressing "Delete & Disable" will permanently delete and disable your avatar history after the full<br></br>
+                    verification has passed.
+                </span>
+                <div className="dialog-line"></div>
+                <div className="dialog-actions">
+                    <RadialButton className="dialog-confirm roboto-600" style={{backgroundColor: "rbg(255,89,89)"}} onClick={async () => {
+                        if (isDeleting) return
+
+                        setIsDeleting(true)
+                        
+                        const userInfo = await API.Users.GetUserInfo()
+                        if (!userInfo) {
+                            if (alert) alert("Failed to delete, try again later (1)", 10000, false)
+                            setIsDeleting(false)
+                            return
+                        }
+
+                        const userId = userInfo.id
+
+                        const deletionResult = await ROAVATAR_API.deletion.delete(userId, verificationKey)
+                        if (deletionResult instanceof Response) {
+                            if (alert) alert("Failed to delete, try again later (2)", 10000, false)
+                            setIsDeleting(false)
+                            return
+                        }
+
+                        setIsDeleting(false)
+                        setHasDeleted(true)
+                    }}>{!isDeleting ? "Delete & Disable" : "Deleting..."}</RadialButton>
+                </div>
+            </>}</>}
         </dialog>
     </>
 }

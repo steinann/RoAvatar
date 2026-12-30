@@ -29,6 +29,7 @@ export default function OutfitViewerCategory(): React.JSX.Element {
     const [userId, _setUserId] = useState<number | undefined>(undefined)
     const [outfits, setOutfits] = useState<OutfitInfo[]>([])
     const [avatarHistory, setAvatarHistory] = useState<AvatarListElementV1[]>([])
+    const [avatarHistoryCursor, setAvatarHistoryCursor] = useState<undefined | string | null>(undefined)
     const [isLoading, setIsLoading] = useState<boolean>(false)
     const [failedToLoad, setFailedToLoad] = useState<boolean>(false)
     const [selectedType, setSelectedType] = useState<string>("Outfits")
@@ -41,6 +42,7 @@ export default function OutfitViewerCategory(): React.JSX.Element {
         lastLoadId += 1
         const currentLoadId = lastLoadId
         
+        setAvatarHistoryCursor(undefined)
         setIsLoading(true)
         setFailedToLoad(false)
 
@@ -71,8 +73,9 @@ export default function OutfitViewerCategory(): React.JSX.Element {
         })
     }
 
-    const loadAvatarHistory = useCallback((userId: number) => {
+    const loadAvatarHistory = useCallback((userId: number, avatarHistoryCursor: undefined | string | null) => {
         if (!auth) return
+        if (avatarHistoryCursor === null) return //all avatars loaded
 
         lastLoadId += 1
         const currentLoadId = lastLoadId
@@ -80,13 +83,16 @@ export default function OutfitViewerCategory(): React.JSX.Element {
         setIsLoading(true)
         setFailedToLoad(false)
 
-        ROAVATAR_API.users.getAvatarHistory(userId, 25).then((result) => {
+        ROAVATAR_API.users.getAvatarHistory(userId, 25, avatarHistoryCursor).then((result) => {
             if (currentLoadId !== lastLoadId) return
 
             if (result instanceof Response) {
                 setFailedToLoad(true)
             } else {
                 setFailedToLoad(false)
+
+                setAvatarHistoryCursor(result.nextCursor)
+
                 const avatarInfos: AvatarListElementV1[] = []
 
                 for (const avatar of result.data) {
@@ -121,7 +127,7 @@ export default function OutfitViewerCategory(): React.JSX.Element {
     function setUserId(userId: number) {
         _setUserId(userId)
         if (selectedType === "Outfits") loadOutfits(userId)
-        if (selectedType === "Avatar History") loadAvatarHistory(userId)
+        if (selectedType === "Avatar History (API)") loadAvatarHistory(userId, undefined)
     }
 
     useEffect(() => {
@@ -132,8 +138,8 @@ export default function OutfitViewerCategory(): React.JSX.Element {
             if (avatarHistoryId) {
                 const userId = Number(avatarHistoryId)
                 if (!isNaN(userId) && userId > 0) {
-                    loadAvatarHistory(userId)
-                    setSelectedType("Avatar History")
+                    loadAvatarHistory(userId, undefined)
+                    setSelectedType("Avatar History (API)")
                 }
             }
         }
@@ -146,14 +152,17 @@ export default function OutfitViewerCategory(): React.JSX.Element {
                 justifyContent: "center",
                 position: "relative",
             }}>
-            <SelectInput className="left-positioned-select" value={selectedType} alternatives={["Outfits", "Avatar History"]} setValue={(newValue: string) => {
+            <SelectInput className="left-positioned-select" value={selectedType} alternatives={["Outfits", "Avatar History (API)"]} setValue={(newValue: string) => {
                 if (userId) {
                     if (newValue === "Outfits") loadOutfits(userId)
-                    if (newValue === "Avatar History") loadAvatarHistory(userId)
+                    if (newValue === "Avatar History (API)") loadAvatarHistory(userId, undefined)
                 }
                 setSelectedType(newValue)
             }}/>
             <UserSearch userId={userId} setUserId={setUserId}/>
+            {Math.random() > 10 ? (avatarHistoryCursor && !isLoading && userId ? <button onClick={() => {
+                loadAvatarHistory(userId, avatarHistoryCursor)
+            }}>Next page</button> : null) : null}
         </div>
         <div className="item-container dark-scrollbar">
             {failedToLoad ? 
