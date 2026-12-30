@@ -160,7 +160,7 @@ export default function SettingsButton(): React.JSX.Element {
             </div>
             {transferStatus ? <span className="dialog-text roboto-400">{transferStatus}</span> : null}
             <div className="setting-row">
-                <span className="setting-name roboto-400">Delete Avatar History</span>
+                <span className="setting-name roboto-400">Delete my avatar history (API)</span>
                 <div className="dialog-actions">
                     <RadialButton className="dialog-confirm roboto-600" style={{backgroundColor: "rbg(255,89,89)"}} 
                     onClick={() => {
